@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Okecbot — Create Bot</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+    <link rel="icon" type="image/x-icon" href="../images/okecbot.ico">
+
+    <style>
+      :root {
+        --bg-deep: #03000a;
+        --neon-cyan: #00fff0;
+        /* enforce brand color: dark navy */
+        --brand-navy: #071331;
+        --neon-pink: var(--brand-navy);
+        --neon-purple: var(--brand-navy);
+        --glass: rgba(255, 255, 255, 0.03);
+        --muted: #9fb4c7;
+        --accent-glow: 0 0 30px rgba(7, 19, 49, 0.22), 0 0 60px rgba(0, 255, 240, 0.06);
+      }
+      html, body { height: 100%; }
+      body { margin: 0; font-family: Inter, Orbitron, Segoe UI, Roboto, Arial; background: #020006; color: #eafcff }
+
+      /* Live background canvas under everything */
+      #bgCanvas{position:fixed;inset:0;z-index:0;display:block}
+
+      .app-shell{position:relative;z-index:2;display:flex;min-height:100vh}
+
+      /* Sidebar neon (copied from index.html) */
+      .sidebar{width:72px;background:linear-gradient(180deg,var(--bg-deep),#080018);display:flex;flex-direction:column;align-items:center;padding:18px 8px;transition:width .28s ease,transform .28s;box-shadow:var(--accent-glow)}
+      .sidebar.expanded{width:300px;padding:20px;align-items:flex-start}
+      .sidebar .brand{width:50px;height:50px;border-radius:12px;overflow:hidden;margin-bottom:14px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 30px rgba(0,0,0,0.6)}
+      .sidebar .nav-item{width:100%;color:var(--neon-cyan);border-radius:10px;margin:8px 0;padding:10px 14px;display:flex;align-items:center;cursor:pointer;transition:background .18s,transform .12s}
+      .sidebar .nav-item:hover{transform:translateX(6px);color:var(--neon-pink)}
+      .sidebar .nav-item{cursor:pointer}
+      .sidebar .nav-item i{width:36px;text-align:center;font-size:1.1rem}
+      .sidebar .nav-item .label{margin-left:14px;display:none;font-weight:600}
+      /* submenu inside sidebar: make items with submenu stack vertically so submenu appears under the main item */
+      .sidebar .nav-item.has-sub{display:block;padding:6px 6px}
+      .sidebar .nav-item:not(.has-sub){display:flex;align-items:center}
+      .sidebar .nav-item .nav-main{display:flex;align-items:center;width:100%;gap:12px;padding:8px 8px}
+      .sidebar .nav-item .sub-chevron{margin-left:auto;opacity:0.75;transition:transform .18s}
+      .sidebar .nav-item.has-sub .submenu{display:block;max-height:0;overflow:hidden;transition:max-height .22s ease,padding .18s}
+      .sidebar .nav-item.has-sub.expanded .sub-chevron{transform:rotate(-180deg)}
+      .sidebar .nav-item.has-sub.expanded .submenu{max-height:260px;padding:8px 6px}
+      .sidebar .submenu{width:100%;padding-left:6px}
+      .sidebar .submenu .sub-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--neon-cyan);cursor:pointer}
+      .sidebar .submenu .sub-item:hover{background:rgba(255,255,255,0.02);color:var(--neon-pink);transform:translateX(6px)}
+      .sidebar .submenu .sub-item i{width:20px;text-align:center;font-size:0.95rem}
+      .sidebar.expanded .nav-item .label{display:inline-block}
+
+      .sidebar .spacer{flex:1}
+      .account{width:100%;display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px}
+      .account .avatar{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--neon-pink),var(--neon-cyan));box-shadow:var(--accent-glow);display:flex;align-items:center;justify-content:center;font-weight:700;color:#050005}
+      .account .info{display:none}
+      .sidebar.expanded .account .info{display:block}
+
+      /* main area */
+      .main{flex:1;padding:32px;overflow:auto}
+
+      /* glass cards with neon border */
+      .card.glass{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);box-shadow:0 8px 40px rgba(0,0,0,0.6)}
+      .card .card-title{color:var(--neon-cyan);font-weight:700}
+      .muted{color:var(--muted)}
+
+      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+
+      /* header */
+      #toolbar h2{font-family:Orbitron,Inter,Segoe UI;margin:0;color:var(--neon-pink);letter-spacing:1px}
+
+      /* branded loader fullscreen (dark-navy background + white spinner/text) */
+      .neon-loader{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(7,19,49,0.95),rgba(7,19,49,0.9));backdrop-filter: blur(4px);z-index:9999}
+      .neon-ring{width:130px;height:130px;border-radius:50%;box-shadow:0 10px 50px rgba(7,19,49,0.6),inset 0 0 20px rgba(255,255,255,0.03);position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01))}
+      .neon-ring:before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid rgba(255,255,255,0.06);filter:blur(6px)}
+      .neon-ring .spinner{width:72px;height:72px;border-radius:50%;border:3px dashed #ffffff;animation:spin 1.6s linear infinite;box-shadow:0 0 18px rgba(255,255,255,0.12);background:transparent}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      .neon-text{margin-top:16px;color:#ffffff;font-family:Orbitron,Inter;font-weight:700;text-transform:uppercase;letter-spacing:1.6px}
+
+      /* responsiveness */
+      @media (max-width:900px){.sidebar{width:62px}.sidebar.expanded{position:fixed;left:0;top:0;height:100vh;z-index:1100}.sidebar .label{display:none}.main{padding:16px}}
+      @media (max-width:520px){.app-shell{flex-direction:column}.sidebar{width:100%;flex-direction:row;gap:8px;padding:8px;overflow:auto}.sidebar .brand{display:none}.sidebar .label{display:none}.main{padding:12px}}
+
+      /* small helpers for the create-bot UI */
+      :root{--card-navy:#071331;--card-navy-2:#0b2140;--card-border:rgba(255,255,255,0.04);--brand-navy:#071331}
+
+      /* Apply dark navy look for cards and legacy panels inside main */
+      .card.glass, .main .bg-white{background:linear-gradient(180deg,var(--card-navy),var(--card-navy-2));border:1px solid var(--card-border);color:#dff6ff}
+
+      /* Ensure headings and labels inside legacy .bg-white panels are readable */
+      .main .bg-white p, .main .bg-white label, .main .bg-white .card-title, .main .bg-white h5{color:#dff6ff !important}
+
+      .main .bg-white .rangeBar{background:linear-gradient(90deg,#15324a,#0d2236);color:#e6f9ff;border-color:rgba(255,255,255,0.06)}
+
+      /* Device list and items: navy/tinted styles for contrast */
+      .main .device-list{max-height:150px;overflow-y:auto;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+      .main .device-item{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:6px;background:rgba(255,255,255,0.02);border-radius:6px;border:1px solid rgba(255,255,255,0.03);color:#dff6ff}
+      .main .device-item i{font-size:1.2rem;color:#cfefff}.main .device-item span{font-size:0.9rem;color:#e6f9ff}
+
+      /* Brand color utility */
+      .brand-navy{color:var(--brand-navy) !important}
+    </style>
+  </head>
+  <body>
+    <!-- live canvas background -->
+    <canvas id="bgCanvas"></canvas>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+        <div class="brand"><img src="https://okecbot.com/images/logo.png" alt="Okecbot"></div>
+        <div class="nav-item has-sub active" data-key="browser-asset" tabindex="0">
+          <div class="nav-main" role="button" aria-expanded="false">
+            <i class="fa-solid fa-layer-group"></i>
+            <span class="label">Browser Asset</span>
+            <i class="fa fa-chevron-down sub-chevron"></i>
+          </div>
+          <div class="submenu" aria-hidden="true">
+            <div class="sub-item" data-sub="profiles" data-href="create-bot.html"><i class="fa fa-user"></i><span class="sub-label">Profiles</span></div>
+            <div class="sub-item" data-sub="proxies" data-href="../component/proxies.html"><i class="fa fa-shield-alt"></i><span class="sub-label">Proxies</span></div>
+            <div class="sub-item" data-sub="workflows" data-href="../workflows.html"><i class="fa fa-code-branch"></i><span class="sub-label">Workflows</span></div>
+          </div>
+        </div>
+        <div class="nav-item" data-key="automator" tabindex="0" data-href="../automator.html"><i class="fa-solid fa-robot"></i><span class="label">Automator</span></div>
+        <div class="spacer"></div>
+        <div class="account" id="accountBox" title="Account">
+          <div class="avatar">OK</div>
+          <div class="info">
+            <div style="font-weight:700">Okecbot</div>
+            <div class="muted" style="font-size:0.85rem">Access: Full</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main" id="main">
+        <div id="toolbar" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button id="sidebarToggle" class="btn btn-outline-light btn-sm"><i class="fa fa-bars"></i></button>
+            <h2 class="brand-navy">Create Profile</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="muted">okecbot@yourcompany</div>
+            <button class="btn btn-danger btn-sm" id="logoutBtn">Log Out</button>
+          </div>
+        </div>
+
+        <div class="container mt-5 p-5">
+          <!-- First Row: iPhone and Android Cards -->
+          <div class="row mb-4">
+            <!-- iPhone Card -->
+            <div class="col-md-6 mb-4">
+              <div class="p-4 bg-white rounded-lg" style="box-shadow:0 4px 12px rgba(0,0,0,0.1);border-radius:12px;">
+                <p style="color:black;display:flex;gap:10px;align-items:center;"><i class="fab fa-apple fa-2x" style="color:#000000"></i><span style="font-size:1.2rem;font-weight:500">iPhone</span></p>
+                <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+                  <div style="width:10%"><div class="rangeBar execMenu" style="border:1px solid #007bff;width:60px;height:50px;padding:5px;display:flex;align-items:center;justify-content:center;border-radius:7px;background-color:#007bff;color:white">0</div></div>
+                  <div class="" style="width:70%"><input name="iphone" type="range" class="custom-range" value="0" min="0" max="250"/><div class="device-list mt-3"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Android Card -->
+            <div class="col-md-6 mb-4">
+              <div class="p-4 bg-white rounded-lg" style="box-shadow:0 4px 12px rgba(0,0,0,0.1);border-radius:12px;">
+                <p style="color:black;display:flex;gap:10px;align-items:center;"><i class="fab fa-android fa-2x" style="color:#3ddc84"></i><span style="font-size:1.2rem;font-weight:500">Android</span></p>
+                <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+                  <div style="width:10%"><div class="rangeBar execMenu" style="border:1px solid #007bff;width:60px;height:50px;padding:5px;display:flex;align-items:center;justify-content:center;border-radius:7px;background-color:#007bff;color:white">0</div></div>
+                  <div class="" style="width:70%"><input name="android" type="range" class="custom-range" value="0" min="0" max="250"/><div class="device-list mt-3"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Second Row: Mac OS and Windows OS Cards -->
+          <div class="row mb-4">
+            <!-- Mac OS Card -->
+            <div class="col-md-6 mb-4">
+              <div class="p-4 bg-white rounded-lg" style="box-shadow:0 4px 12px rgba(0,0,0,0.1);border-radius:12px;">
+                <p style="color:black;display:flex;gap:10px;align-items:center;"><i class="fab fa-apple fa-2x" style="color:#808080"></i><span style="font-size:1.2rem;font-weight:500">Mac OS</span></p>
+                <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+                  <div style="width:10%"><div class="rangeBar execMenu" style="border:1px solid #007bff;width:60px;height:50px;padding:5px;display:flex;align-items:center;justify-content:center;border-radius:7px;background-color:#007bff;color:white">0</div></div>
+                  <div class="" style="width:70%"><input name="mac" type="range" class="custom-range" value="0" min="0" max="250"/><div class="device-list mt-3"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Windows OS Card -->
+            <div class="col-md-6 mb-4">
+              <div class="p-4 bg-white rounded-lg" style="box-shadow:0 4px 12px rgba(0,0,0,0.1);border-radius:12px;">
+                <p style="color:black;display:flex;gap:10px;align-items:center;"><i class="fab fa-windows fa-2x" style="color:#0078d7"></i><span style="font-size:1.2rem;font-weight:500">Windows OS</span></p>
+                <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+                  <div style="width:10%"><div class="rangeBar execMenu" style="border:1px solid #007bff;width:60px;height:50px;padding:5px;display:flex;align-items:center;justify-content:center;border-radius:7px;background-color:#007bff;color:white">0</div></div>
+                  <div class="" style="width:70%"><input name="windows" type="range" class="custom-range" value="0" min="0" max="250"/><div class="device-list mt-3"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bot Group Name and Proxy Settings Card -->
+          <div class="mx-auto container-fluid mb-4 execMenu p-4 bg-white rounded-lg" style="box-shadow:0 4px 12px rgba(0,0,0,0.1);border-radius:12px;">
+            <label for="family" style="font-size:1.2rem;font-weight:500">Bot Group Name</label>
+            <input style="height:50px; width:100%" id="family" class="input-group form-control" type="text" placeholder="" />
+
+            <div class="row mt-3 d-none">
+              <div class="col">
+                <label for="location-select">Location Timezone</label>
+                <input list="timeZones" id="timeZoneInput" class="form-control form-control-lg" />
+                <datalist id="timeZones"></datalist>
+              </div>
+            </div>
+
+            <div class="mt-4 mb-4 d-none">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="input-group mb-3">
+                    <span class="input-group-text" id="inputGroup-sizing-default">Proxy Server</span>
+                    <input type="text" id="proxyServer" class="form-control" aria-label="Proxy Server" aria-describedby="inputGroup-sizing-default" />
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="input-group mb-3">
+                    <span class="input-group-text" id="inputGroup-sizing-default">Proxy Port</span>
+                    <input type="text" id="proxyPort" class="form-control" aria-label="Proxy Port" aria-describedby="inputGroup-sizing-default" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="input-group mb-3">
+                    <span class="input-group-text" id="inputGroup-sizing-default">Proxy Username</span>
+                    <input type="text" id="proxyUsername" class="form-control" aria-label="Proxy Username" aria-describedby="inputGroup-sizing-default" />
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="input-group mb-3">
+                    <span class="input-group-text" id="inputGroup-sizing-default">Proxy Password</span>
+                    <input type="password" id="proxyPassword" class="form-control" aria-label="Proxy Password" aria-describedby="inputGroup-sizing-default" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Start Build Button -->
+          <div>
+            <button id="build" type="button" class="btn mx-auto execMenu w-50 btn-lg btn-block btn-primary" style="background-color:#007bff;border:none;box-shadow:0 4px 12px rgba(0,0,0,0.1);border-radius:8px">Start Build</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Neon loader (hidden by default) -->
+    <div id="neonLoader" class="neon-loader" style="display:none">
+      <div style="text-align:center">
+        <div class="neon-ring"><div class="spinner"></div></div>
+        <div class="neon-text">Initializing...</div>
+      </div>
+    </div>
+
+    <!-- Modals required by backend script (kept minimal) -->
+    <div class="modal fade" id="loadingData" style="z-index: 9999;" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+      <div id="" class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <img width="408" class="animate__animated mx-auto animate__swing animate__infinite" src="../images/Okecbot-loader.png" />
+      </div>
+    </div>
+
+    <div class="modal fade" id="loadingBot" style="z-index: 9999;" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+      <div id="" class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <img width="408" class="animate__animated mx-auto animate__swing animate__infinite" src="../images/load.png" />
+      </div>
+    </div>
+
+    <div class="modal fade " id="buildLog" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+      <div id="popSize" class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <div class="modal-header  execMenu">
+            <span id="buildLogHeader" class="modal-title"> </span>
+            <button type="button" id="abortPrompt" class="close text-white" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          </div>
+          <div id="buildLogMsg" class="modal-body"></div>
+
+          <div id="promptFooter" class="modal-footer bg-light">
+            <button id="confirmPrompt" type="button" class="btn text-white execMenu border border-1">I Confirm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade " id="gpt-pop" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+      <div id="" class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <div class="modal-header  execMenu">
+            <span id="" class="modal-title">Access Denied => Pre Order Feature </span>
+            <button type="button" id="abortPrompt" class="close text-white" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-center"> <img src="../images/robo.png" width="200px" /> </p>
+            This is an exclusive AI Launcher powered by openAI GPT4. To gain access to this GPT launcher contact okecbot customer support.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // sidebar behavior & menu switch (same logic as index.html)
+      (function(){
+        const sidebar = document.getElementById('sidebar');
+        const toggle = document.getElementById('sidebarToggle');
+        const navItems = document.querySelectorAll('.sidebar .nav-item');
+        const automator = document.getElementById('automator');
+        const browserAsset = document.getElementById('browserAsset');
+
+        toggle.addEventListener('click', ()=> sidebar.classList.toggle('expanded'));
+        navItems.forEach(item=>{
+          const navMain = item.querySelector('.nav-main');
+          if(navMain){
+            navMain.addEventListener('click',(ev)=>{
+              const expanded = item.classList.toggle('expanded');
+              navMain.setAttribute('aria-expanded', expanded? 'true':'false');
+              const submenu = item.querySelector('.submenu');
+              if(submenu) submenu.setAttribute('aria-hidden', expanded? 'false':'true');
+            });
+            navMain.setAttribute('tabindex','0');
+            navMain.addEventListener('keydown',(ke)=>{ if(ke.key==='Enter' || ke.key===' '){ ke.preventDefault(); navMain.click(); }});
+          }
+
+          item.addEventListener('click',()=>{
+            const href = item.getAttribute('data-href');
+            if(href && !item.classList.contains('has-sub')){ window.location.href = href; return; }
+            navItems.forEach(n=>n.classList.remove('active'));
+            item.classList.add('active');
+            const key = item.getAttribute('data-key');
+            if(key==='automator'){ if(automator) automator.style.display='block'; if(browserAsset) browserAsset.style.display='none'}
+            else { if(automator) automator.style.display='none'; if(browserAsset) browserAsset.style.display='block'}
+          });
+          item.addEventListener('keydown',(e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); item.click(); }});
+
+          const subs = item.querySelectorAll('.sub-item');
+          subs.forEach(s=>{
+            s.setAttribute('tabindex','0');
+            s.addEventListener('click',(ev)=>{
+              ev.stopPropagation();
+              const subHref = s.getAttribute('data-href');
+              if(subHref){ window.location.href = subHref; return; }
+              const subKey = s.getAttribute('data-sub');
+              if(automator) automator.style.display='none'; if(browserAsset) browserAsset.style.display='block';
+              const map = {profiles:'Profiles', proxies:'Proxies', workflows:'Workflow'};
+              const title = map[subKey] || '';
+              const cards = Array.from(document.querySelectorAll('.card .card-title, .card h5'));
+              const match = cards.find(c=> c.textContent.trim().toLowerCase().includes(title.toLowerCase()));
+              if(match){ const card = match.closest('.card'); card.classList.add('animate__animated','animate__pulse'); setTimeout(()=>card.classList.remove('animate__animated','animate__pulse'),900); }
+              const parent = s.closest('.has-sub');
+              if(parent){ parent.classList.remove('expanded'); parent.querySelector('.nav-main')?.setAttribute('aria-expanded','false'); parent.querySelector('.submenu')?.setAttribute('aria-hidden','true'); }
+            });
+            s.addEventListener('keydown',(ke)=>{ if(ke.key==='Enter' || ke.key===' '){ ke.preventDefault(); s.click(); } });
+          });
+        });
+        document.getElementById('logoutBtn')?.addEventListener('click', ()=> window.open('https://dashboard.okecbot.com','_blank'));
+      })();
+
+      // live canvas background (neon particles and scanning lines)
+      (function(){
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let w = canvas.width = window.innerWidth;
+        let h = canvas.height = window.innerHeight;
+        const particles = [];
+        const PARTICLE_COUNT = Math.max(20, Math.floor((w*h)/70000));
+
+        function rand(min,max){return Math.random()*(max-min)+min}
+        function init(){ particles.length=0; for(let i=0;i<PARTICLE_COUNT;i++){ particles.push({x:rand(0,w),y:rand(0,h),vx:rand(-0.2,0.2),vy:rand(-0.1,0.1),r:rand(0.6,2.4),c:Math.random()<0.5? 'rgba(0,255,240,':'rgba(255,0,200,', a:rand(0.08,0.35)}); } }
+        let t=0; function draw(){ ctx.clearRect(0,0,w,h); const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,'rgba(6,0,20,0.4)'); g.addColorStop(1,'rgba(2,0,8,0.65)'); ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+          for(let i=0;i<3;i++){ const y = ((t*0.6 + i*200) % (h+400)) - 200; ctx.fillStyle = i%2? 'rgba(123,44,255,0.03)' : 'rgba(0,255,240,0.03)'; ctx.fillRect(0,y,w,60); }
+          particles.forEach((p)=>{ p.x += p.vx + Math.sin((p.y + t*0.02)/80)*0.3; p.y += p.vy + Math.cos((p.x + t*0.02)/100)*0.2; if(p.x < -50) p.x = w+50; if(p.x > w+50) p.x = -50; if(p.y < -50) p.y = h+50; if(p.y > h+50) p.y = -50; ctx.beginPath(); const grad = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*6); grad.addColorStop(0, p.c + p.a*0.9 + ')'); grad.addColorStop(1, p.c + '0)'); ctx.fillStyle = grad; ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); });
+          t+=1; requestAnimationFrame(draw);
+        }
+        function onResize(){ w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; init(); }
+        window.addEventListener('resize', onResize);
+        init(); draw();
+      })();
+
+      function showLoader(text){ const el = document.getElementById('neonLoader'); if(el){ el.style.display='flex'; el.querySelector('.neon-text').textContent = text || 'Loading...'; } }
+      function hideLoader(){ document.getElementById('neonLoader').style.display = 'none'; }
+    </script>
+
+    <!-- Keep the original small device-list script and the full backend script exactly as they were -->
+    <script>
+      // JavaScript to dynamically show devices when the slider is moved
+      const deviceNames = {
+        iphone: [
+          "iPhone 15 Pro",
+          "iPhone 14",
+          "iPhone SE",
+          "iPhone 13",
+          "iPhone 12",
+          "iPhone 11",
+          "iPhone XR",
+        ],
+        android: [
+          "Galaxy S23",
+          "Pixel 7",
+          "OnePlus 11",
+          "Galaxy S22",
+          "Pixel 6",
+          "OnePlus 10",
+          "Galaxy S21",
+        ],
+        mac: [
+          "MacBook Air",
+          "MacBook Pro",
+          "iMac",
+          "Mac Mini",
+          "Mac Studio",
+          "Mac Pro",
+          "iMac Pro",
+        ],
+        windows: [
+          "Surface Laptop",
+          "Dell XPS",
+          "HP Spectre",
+          "Lenovo ThinkPad",
+          "Asus ZenBook",
+          "Acer Swift",
+          "MSI Prestige",
+        ],
+      };
+
+      document.querySelectorAll('input[type="range"]').forEach((slider) => {
+        slider.addEventListener('input', (e) => {
+          const value = e.target.value;
+          const deviceList = e.target
+            .closest('div')
+            .querySelector('.device-list');
+          deviceList.innerHTML = ''; // Clear previous devices
+
+          // Add devices based on slider value
+          const devices = deviceNames[e.target.name];
+          for (let i = 0; i < value && i < devices.length; i++) {
+            const deviceItem = document.createElement('div');
+            deviceItem.classList.add('device-item');
+
+            // Set icon and color based on OS
+            if (e.target.name === 'iphone') {
+              deviceItem.innerHTML = `<i class="fas fa-mobile-alt" style="color: #000000;"></i><span>${devices[i]}</span>`;
+            } else if (e.target.name === 'android') {
+              deviceItem.innerHTML = `<i class="fas fa-mobile-alt" style="color: #3DDC84;"></i><span>${devices[i]}</span>`;
+            } else if (e.target.name === 'mac') {
+              deviceItem.innerHTML = `<i class="fas fa-laptop" style="color: #808080;"></i><span>${devices[i]}</span>`;
+            } else if (e.target.name === 'windows') {
+              deviceItem.innerHTML = `<i class="fas fa-laptop" style="color: #0078D7;"></i><span>${devices[i]}</span>`;
+            }
+
+            deviceList.appendChild(deviceItem);
+          }
+        });
+      });
+    </script>
+
+    <script type="module">
+      $(document).ready(function () {
+        /*
+                Use case Description:
+                This script is used to validate and create bots for the user using his/her API key
+                The user is expected to provide the following details:
+                1. Family Name
+                2. Location Timezone
+                3. Proxy Server
+                4. Proxy Port
+                5. Proxy Username
+                6. Proxy Password
+                7. The number of devices to be created for each OS (Android, iPhone, Mac, Windows)
+
+                The user is expected to click the "Start Build" button to initiate the bot creation process
+
+                The script will then:
+                1. Validate the user input
+                2. Create bots for the user
+                3. Display the status of the bot creation process
+
+                The script will also display the status of the bot creation process in a modal pop up
+
+                Activity and Process of the script:
+                1. This scti
+
+            */
+
+        var apiKey = null;
+
+        async function popError(msg) {
+          // show a custom pop up denoting a challenege / Error encountered
+
+          // update the pop ip title
+          $("#buildLogHeader").text(msg.title);
+
+          // lets update the message
+          $("#buildLogMsg").html(msg.body);
+
+          // pop up the notification
+          $("#buildLog").modal("show");
+
+          // hide the confirm button since we are not confirming anything we would just hide the promptFooter
+          $("#promptFooter").hide();
+        }
+
+        let pickeDevices = {
+          android: [],
+          iphone: [],
+          mac: [],
+          windows: [],
+        };
+
+        let standardModels = {
+          android: [],
+          iphone: [],
+          mac: [],
+          windows: [],
+        };
+
+        let selected = {
+          android: [],
+          iphone: [],
+          mac: [],
+          windows: [],
+        };
+
+        function validateData() {
+          let proxyError = {
+            title: `ERROR: Incomplete Proxy Information. `,
+
+            body: `
+<div>
+
+        <div class='text-center' >
+        <img src='images/robo.png' >  
+        </div>
+
+        <p> 
+                To use a proxy server provide full proxy details \n
+                Provide The following: \n
+                <ul>
+                    <li> Proxy Server </li>
+                    <li> Proxy Port </li>
+                    <li> Proxy Username </li>
+                    <li> Proxy Password </li>
+                </ul>
+        </p>
+
+</div>
+`,
+          };
+
+          let timezoneError = {
+            title: "ERROR: Timezone missing",
+
+            body: `
+                            <duv> 
+
+                                <div class='text-center' >
+                                <img src='images/robo.png' >  
+                                </div>
+
+                                    <h5> 
+                                            Define a timezone for this family
+                                    </h5>
+
+                            </div>
+                    `,
+          };
+
+          let nameError = {
+            title: `ERROR: Invalid Family Name. `,
+
+            body: `
+<div>
+
+        <div class='text-center' >
+        <img src='images/robo.png' >  
+        </div>
+
+        <p> 
+                Family name must be in accordiance with the following \n
+                <ul>
+                    <li> Name must be 30 characters max </li>
+                    <li> Name can only contain A-Z, a-z and  _ </li>
+                    <li> Name must be unique on your porfolio</li>
+                </ul>
+        </p>
+
+</div>
+`,
+          };
+
+          let username = $("#family").val();
+          /*
+
+                    username must be 11 characters max
+                    username can only contain A-Z, a-z and  _ 
+                    username must be unique on your porfolio
+
+                */
+
+          if (username.length > 30 || !/^[A-Za-z_]+$/.test(username) || username.trim() === "") {
+            popError(nameError);
+            return false;
+          }
+
+          let timezone = $("#timeZoneInput").val();
+
+          var proxyServer = $("#proxyServer").val(); // Assuming this is the equivalent for $data['proxyServer']
+          var proxyPort = $("#proxyPort").val(); // Add similar selectors for the other variables
+          var proxyUsername = $("#proxyUsername").val();
+          var proxyPassword = $("#proxyPassword").val();
+
+          // I would be commenting the block below because timezone is now automatedly retrieved and used
+          // if (timezone.trim() == '') {
+          //     popError(timezoneError)
+          //     return false;
+          // }
+
+          // Proxy Details validation
+          if ((proxyServer.trim() || proxyPort.trim() || proxyUsername.trim() || proxyPassword.trim()) && !(proxyServer.trim() && proxyPort.trim() && proxyUsername.trim() && proxyPassword.trim())) {
+            popError(proxyError);
+
+            return false;
+          }
+
+          return true;
+        }
+
+        function getRandomGender(count) {
+          let data = [];
+
+          for (let i = 0; i < count; i++) {
+            const genders = ["male", "female"];
+            const randomIndex = Math.floor(Math.random() * genders.length);
+            data.push(genders[randomIndex]);
+          }
+
+          return data;
+        }
+
+        function repeatX(string, count) {
+          const repeatedArray = [];
+
+          for (let i = 0; i < count; i++) {
+            repeatedArray.push(string);
+          }
+
+          return repeatedArray;
+        }
+
+        function generateName(name, count) {
+          const generatedNames = [];
+          const maxCount = 1000; // The maximum count
+
+          for (let i = 1; i <= count; i++) {
+            const paddedNumber = i.toString().padStart(4, "0"); // Pad the number with zeros
+            const generatedName = `${name}-${paddedNumber}`;
+            generatedNames.push(generatedName);
+          }
+
+          return generatedNames;
+        }
+
+        async function getModels(os) {
+          let models = [];
+          await $.get(`component/json/${os}.json`, {}, function (res) {
+            models = res;
+          });
+
+          return models;
+        }
+
+        async function findModelInfo(model, array) {
+          const foundModel = await array.find((item) => item.model === model);
+
+          if (foundModel) {
+            return {
+              userAgent: foundModel.userAgent,
+              screenResolution: foundModel.screenResolution,
+            };
+          } else {
+            return {
+              userAgent: null,
+              screenResolution: null,
+            };
+          }
+        }
+
+        async function getResolution(model, array) {
+          let text = (await findModelInfo(model, array)).screenResolution;
+
+          // lets Split the text by "x"
+          let parts = text.split("x");
+
+          // Return an object with trimmed width and height values
+          return {
+            width: parseInt(parts[0].trim(), 10),
+            height: parseInt(parts[1].trim(), 10),
+          };
+        }
+
+        function getLocation() {
+          // we wouldnt be using proxy here again since we would be letting user use multiple location
+
+          return "NULL";
+          let proxyServer = $("#proxyServer").val();
+
+          if (proxyServer.trim() == "") {
+            // no proxy provided so return Null
+
+            return "NULL";
+          } else {
+            return {
+              proxyType: `http`,
+              proxyServer: `http://${$("#proxyServer").val()}:${$("#proxyPort").val()}`,
+              proxyUsername: `${$("#proxyUsername").val()}`,
+              proxyPassword: `${$("#proxyPassword").val()}`,
+            };
+          }
+        }
+
+        async function initialize() {
+          standardModels = {
+            android: await getModels("android"),
+            iphone: await getModels("iphone"),
+            mac: await getModels("mac"),
+            windows: await getModels("windows"),
+          };
+
+          for (var key of Object.keys(standardModels)) {
+            // now lets generate 1000 device for each Os
+
+            for (let i = 1; i <= 250; i++) {
+              pickDevice(key);
+            }
+          }
+
+          await sleep(1000);
+          $("#loadingData").modal("hide");
+        }
+
+        function rand(min, max) {
+          if (max === undefined) {
+            max = min;
+            min = 0;
+          }
+          return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        initialize();
+
+        function pickDevice(operatingSystem) {
+          let models = standardModels[operatingSystem][operatingSystem];
+          let length = models.length;
+          // lets pick on device Randomly
+          let picked = models[`${rand(0, length - 1)}`];
+          pickeDevices[operatingSystem].push(picked);
+        }
+
+        $(".custom-range").on("input change", function () {
+          let val = $(this).val();
+          let classIndex = $(".custom-range").index(this); // Get the index of the changed range slider
+          $(".rangeBar").eq(classIndex).text(val); // Update the corresponding .rangeBar element
+
+          let deviceOnRange = $(this).attr("name"); // get thhe operating system of the device, like android, iphone, mac, windows
+          let pickedLength = pickeDevices[deviceOnRange].length;
+          let picked = pickeDevices[deviceOnRange].slice(0, val); // Slice the array of picked devices to show only the selected number of devices
+
+          // Create an object to count models
+          let modelCounts = {};
+          for (let i = 0; i < picked.length; i++) {
+            let model = picked[i].model;
+            modelCounts[model] = (modelCounts[model] || 0) + 1;
+          }
+
+          // Empty the current list
+          $(".models").eq(classIndex).empty();
+
+          // Iterate over modelCounts to create list items
+          for (let model in modelCounts) {
+            let count = modelCounts[model];
+            let list = `<li>${model} [<span class="counter">${count}</span>]</li>`;
+            $(".models").eq(classIndex).append(list);
+          }
+        });
+
+        $("#build").click(async function () {
+          // Show branded loader immediately when start build is clicked
+          try { showLoader('Preparing build...'); } catch(e){ /* fallback if showLoader missing */ }
+
+          try {
+            const res = await $.get("../login/key.json");
+            apiKey = res.apiKey;
+          } catch (err) {
+            console.error('Failed to load API key:', err);
+            try { hideLoader(); } catch(e){}
+            if (typeof popError === 'function') {
+              popError({
+                title: 'Error: Unable to load API key',
+                body: `<div class="text-center"><p>Could not load your API key. Please ensure you are logged in and the file <code>login/key.json</code> is available.</p></div>`,
+              });
+            } else {
+              alert('Could not load API key. Please ensure you are logged in.');
+            }
+            return;
+          }
+
+          // Keep loader visible while modal content loads
+          buildBot().finally(()=>{ try{ hideLoader(); } catch(e){} });
+        });
+
+        function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+        function reDisplay(dataObject) {
+          return new Promise((resolve) => {
+            $("#buildLogMsg").empty(); // Clear existing content
+
+            // Create a container for the table and set its position to relative
+            let tableContainer = document.createElement("div");
+            tableContainer.className = "table-container";
+            tableContainer.style.position = "relative";
+
+            // Create the table with Bootstrap classes
+            let table = document.createElement("table");
+            table.className = "table table-light table-striped table-hover"; // Bootstrap classes
+
+            // Create the header row
+            let thead = table.createTHead();
+            let headerRow = thead.insertRow();
+            headerRow.className = "thead-dark"; // Bootstrap class for dark header
+
+            // Extract keys for table headers
+            let headers = Object.keys(dataObject);
+            headers.forEach((header) => {
+              let th = document.createElement("th");
+              th.textContent = header;
+              headerRow.appendChild(th);
+            });
+
+            // Append the table to the container
+            tableContainer.appendChild(table);
+
+            // Append the table container to #buildLogMsg
+            $("#buildLogMsg").append(tableContainer);
+
+            // Find the longest array to determine the number of rows
+            let rowCount = Math.max(...Object.values(dataObject).map((arr) => arr.length));
+
+            // Function to add a row
+            function addRow(i) {
+              let row = table.insertRow();
+              row.className = "table-light"; // Bootstrap class for light rows
+
+              headers.forEach((header) => {
+                let cell = row.insertCell();
+                let cellData = dataObject[header][i];
+                if (cellData !== undefined) { cell.textContent = cellData; }
+              });
+
+              // Animate the row
+              $(row).hide().fadeIn(300, function () {
+                // Scroll the table container to the bottom after the row is added
+                tableContainer.scrollTop = tableContainer.scrollHeight;
+
+                // Resolve the Promise when the last row is added
+                if (i === rowCount - 1) { resolve(); }
+              });
+            }
+
+            // Sequentially add each row with a delay
+            for (let i = 0; i < rowCount; i++) { setTimeout(() => addRow(i), i * 30); }
+          });
+        }
+
+        async function buildBot() {
+          if (!validateData()) return;
+
+          $("#buildLog").modal("show");
+
+          // first lets put the entire selected bots in on array
+          let allModel = [];
+          let toDisplay = {};
+
+          for (var key of Object.keys(pickeDevices)) {
+            let selectedNumber = $(`input[name="${key}"]`).val();
+            let picked = pickeDevices[key].slice(0, selectedNumber);
+            for (let i = 0; i < picked.length; i++) { let model = pickeDevices[key][i]; allModel.push(model); }
+          }
+
+          let Location = { proxyServer: `${$("#proxyServer").val()}:${$("#proxyPort").val()}`, timezone: $("#timeZoneInput").val() };
+
+          await sleep(2000);
+          $("#buildLogHeader").text(" Queing Selected Devices ");
+          toDisplay = { "Device Model": allModel.map((item) => item.model) };
+          await reDisplay(toDisplay).then(async (data) => {
+            $("#buildLogHeader").text(" Assigning name and gender to Devices ");
+            toDisplay = { name: generateName($("#family").val(), allModel.length), "Device Model": allModel.map((item) => item.model), Gender: getRandomGender(allModel.length) };
+            await reDisplay(toDisplay).then(async (data2) => {
+              $("#buildLogHeader").text(" embedding location timeZone to device");
+              toDisplay.timezone = repeatX(Location.timezone, allModel.length);
+              toDisplay.proxy = repeatX(Location.proxyServer, allModel.length);
+
+              await reDisplay(toDisplay).then(async (data3) => {
+                var statusLog = { "Bot Name": [], "Creation Status": [], "Feed back": [] };
+                let stat = 1;
+                for (let i = 0; i < allModel.length; i++) {
+                  $("#buildLogHeader").text(`Uploading ${stat} of ${allModel.length}`);
+                  stat += 1;
+                  let model = {
+                    Account: { fullname: toDisplay.name[i], OKECBOT_Api_key: apiKey },
+                    Cookie: [], LocalStorage: [], CookieType: "Idle",
+                    Device: { resolution: await getResolution(toDisplay["Device Model"][i], allModel), userAgent: (await findModelInfo(toDisplay["Device Model"][i], allModel)).userAgent, isMobile: true, hasTouch: true, timeZone: null, deviceName: toDisplay["Device Model"][i] },
+                    Location: getLocation(),
+                  };
+
+                  await $.ajax({ method: "POST", url: `https://okecbot.com/api/index.php?key=${apiKey}&addPerson`, data: JSON.stringify(model), contentType: "application/json", dataType: "json", success: function (response) {
+                      let status = response["status"]; let body = response["body"]; statusLog["Bot Name"].push(toDisplay.name[i]); statusLog["Creation Status"].push(status); statusLog["Feed back"].push(body);
+                    }, error: function (error) { console.log(" Couldnt send ! "); }
+                  });
+                }
+
+                $("#buildLogHeader").text(`Presenting upload log`);
+                await reDisplay(statusLog);
+                await sleep(5000);
+              });
+            });
+          });
+        }
+
+        // load the available timeZones !
+        $.getJSON("component/json/timezone.json", function (jsonData) {
+          $.each(jsonData, function (property, value) { $("#timeZones").append($('<option>', { value: property, label: value })); });
+        });
+        $("#confirmPrompt").hide();
+      });
+    </script>
+
+    <!-- Loader fade-out: fade and hide immediately after page load -->
+    <script>
+      document.addEventListener('DOMContentLoaded', function(){
+        const nl = document.getElementById('neonLoader');
+        if(!nl) return;
+        nl.style.display = 'flex';
+        requestAnimationFrame(()=>{ nl.style.opacity = '0'; setTimeout(()=>{ nl.style.display = 'none'; }, 260); });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Okecbot — Home</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+  <link rel="icon" type="image/x-icon" href="/images/okecbot.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- live canvas background -->
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="brand"><img src="https://okecbot.com/images/logo.png" alt="Okecbot"></div>
+      <div class="nav-item has-sub active" data-key="browser-asset" tabindex="0">
+        <div class="nav-main" role="button" aria-expanded="false">
+          <i class="fa-solid fa-layer-group"></i>
+          <span class="label">Browser Asset</span>
+          <i class="fa fa-chevron-down sub-chevron"></i>
+        </div>
+        <div class="submenu" aria-hidden="true">
+          <div class="sub-item" data-sub="profiles" data-href="component/create-bot.html"><i class="fa fa-user"></i><span class="sub-label">Profiles</span></div>
+          <div class="sub-item" data-sub="proxies" data-href="component/proxies.html"><i class="fa fa-shield-alt"></i><span class="sub-label">Proxies</span></div>
+          <div class="sub-item" data-sub="workflows" data-href="workflows.html"><i class="fa fa-code-branch"></i><span class="sub-label">Workflows</span></div>
+        </div>
+      </div>
+      <div class="nav-item" data-key="automator" tabindex="0" data-href="automator.html"><i class="fa-solid fa-robot"></i><span class="label">Automator</span></div>
+      <div class="spacer"></div>
+      <div class="account" id="accountBox" title="Account">
+        <div class="avatar">OK</div>
+        <div class="info">
+          <div style="font-weight:700">Okecbot</div>
+          <div class="muted" style="font-size:0.85rem">Access: Full</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div id="toolbar" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button id="sidebarToggle" class="btn btn-outline-light btn-sm"><i class="fa fa-bars"></i></button>
+          <h2>Browser Asset</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="muted">okecbot@yourcompany</div>
+          <button class="btn btn-danger btn-sm" id="logoutBtn">Log Out</button>
+        </div>
+      </div>
+
+      <!-- Chat panel replaces the previous cards layout -->
+      <section id="chatPanel">
+        <div class="chat-panel card glass p-3">
+          <div class="chat-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+            <div>
+              <div style="font-weight:700;color:var(--neon-cyan);font-family:Orbitron,Inter;">OKecBot Chat</div>
+              <div class="muted" style="font-size:0.85rem">Conversation with your assistant</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="clearChat" class="btn btn-outline-light btn-sm">Clear</button>
+              <button id="openSettings" class="btn btn-outline-light btn-sm">Settings</button>
+            </div>
+          </div>
+
+          <div id="chatArea" class="chat-area" aria-live="polite">
+            <div class="message bot">
+              <div class="msg-meta">OKecBot</div>
+              <div class="msg-body">Welcome to OKecBot — how can I help today?</div>
+            </div>
+          </div>
+
+          <form id="composer" class="composer" autocomplete="off" style="margin-top:12px;">
+            <textarea id="input" placeholder="Type a message and press Enter..." rows="1"></textarea>
+            <div class="composer-actions">
+              <button type="button" id="attach" class="icon-btn" style="background-color: transparent;"><i class="fa fa-microphone" aria-hidden="true"></i></button>
+              <button type="submit" class="btn primary">Send</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Neon loader (hidden by default) -->
+  <div id="neonLoader" class="neon-loader" style="display:none">
+    <div style="text-align:center">
+      <div class="neon-ring"><div class="spinner"></div></div>
+      <div class="neon-text">Initializing...</div>
+    </div>
+  </div>
+
+  <!-- Scripts: use CDN for core libs, keep internal scripts for canvas & UI behavior -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
+  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+  <!-- Centralized application JS -->
+  <script src="index.js"></script>
+
+</body>
+</html>

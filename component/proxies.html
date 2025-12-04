@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Okecbot — Proxies</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="app-shell">
+    <!-- SIDEBAR (same as main UI) -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><img src="https://okecbot.com/images/logo.png" alt="Okecbot" height="50px"></div>
+
+      <div class="nav-item has-sub" data-key="browser-asset">
+        <div class="nav-main">
+          <i class="fa-solid fa-layer-group"></i>
+          <span class="label">Browser Asset</span>
+          <i class="fa fa-chevron-down sub-chevron"></i>
+        </div>
+        <div class="submenu">
+          <div class="sub-item" data-href="create-bot.html"><i class="fa fa-user"></i> Profiles</div>
+          <div class="sub-item active" data-href="proxies.html"><i class="fa fa-shield-alt"></i> Proxies</div>
+          <div class="sub-item" data-href="workflow.html"><i class="fa fa-code-branch"></i> Workflows</div>
+        </div>
+      </div>
+
+      <div class="nav-item" data-href="../automator.html">
+        <i class="fa-solid fa-robot"></i><span class="label">Automator</span>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="account" id="accountBox">
+        <div class="avatar">OK</div>
+        <div class="info">
+          <div style="font-weight:700">Okecbot</div>
+          <div class="muted" style="font-size:0.85rem">Access: Full</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <!-- Toolbar -->
+      <div id="toolbar" class="d-flex align-items-center justify-content-between mb-4">
+        <div class="d-flex align-items-center gap-3">
+          <button id="sidebarToggle" class="btn btn-outline-light btn-sm"><i class="fa fa-bars"></i></button>
+          <h2 class="m-0">Proxies</h2>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <div class="muted">okecbot@yourcompany</div>
+          <button class="btn btn-danger btn-sm">Log Out</button>
+        </div>
+      </div>
+
+      <!-- 1️⃣ Add New Proxy -->
+      <section class="mb-4">
+        <div class="card glass p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div style="font-family:Orbitron;font-weight:700;color:var(--neon-cyan);">Add New Proxy</div>
+            <i class="fa-solid fa-plus-circle fa-lg" style="color:var(--neon-cyan)"></i>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label>Proxy Name</label>
+              <input class="form-control" id="proxyName" placeholder="Example: My US Proxy">
+            </div>
+
+            <div class="col-md-3 mb-3">
+              <label>IP Address</label>
+              <input class="form-control" id="proxyIP" placeholder="192.168.1.1">
+            </div>
+
+            <div class="col-md-3 mb-3">
+              <label>Port</label>
+              <input class="form-control" id="proxyPort" type="number" placeholder="8080">
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label>Type</label>
+              <select class="form-control" id="proxyType">
+                <option>HTTP</option>
+                <option>SOCKS4</option>
+                <option>SOCKS5</option>
+              </select>
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label>Username (Optional)</label>
+              <input class="form-control" id="proxyUser" placeholder="proxy user">
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label>Password (Optional)</label>
+              <input class="form-control" id="proxyPass" placeholder="proxy pass">
+            </div>
+          </div>
+
+          <button class="btn primary mt-2" onclick="addProxy()" style="color:whitesmoke;">Add Proxy</button>
+        </div>
+      </section>
+
+      <!-- 2️⃣ Proxy Table -->
+      <section class="mb-4">
+        <div class="card glass p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div style="font-family:Orbitron;font-weight:700;color:var(--neon-cyan);">All Proxies</div>
+            <i class="fa fa-table fa-lg" style="color:var(--neon-cyan)"></i>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-dark table-hover" id="proxyTable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>IP</th>
+                  <th>Port</th>
+                  <th>Type</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3️⃣ Proxy Chain Builder -->
+      <section>
+        <div class="card glass p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div style="font-family:Orbitron;font-weight:700;color:var(--neon-cyan);">Proxy Chain Builder</div>
+            <i class="fa-solid fa-link fa-lg" style="color:var(--neon-cyan)"></i>
+          </div>
+
+          <select id="proxySelect" class="form-control mb-3">
+            <option value="">Select a proxy to add</option>
+          </select>
+
+          <div id="chainBox" class="p-3" style="
+            border:1px dashed rgba(255,255,255,0.15);
+            border-radius:10px;
+            min-height:120px;
+            background:rgba(255,255,255,0.03);
+          "></div>
+
+          <button class="btn primary mt-3" onclick="saveChain()">Save Chain</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JS -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="../index.js"></script>
+
+  <script>
+    let proxyList = [];
+    let chain = [];
+
+    function refreshProxySelect() {
+      const select = document.getElementById("proxySelect");
+      select.innerHTML = '<option value="">Select a proxy to add</option>';
+
+      proxyList.forEach((p, index) => {
+        const opt = document.createElement("option");
+        opt.value = index;
+        opt.textContent = `${p.name} (${p.ip})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function updateTable() {
+      const tbody = document.querySelector("#proxyTable tbody");
+      tbody.innerHTML = "";
+
+      proxyList.forEach((p, index) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${p.name}</td>
+            <td>${p.ip}</td>
+            <td>${p.port}</td>
+            <td>${p.type}</td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="deleteProxy(${index})">Delete</button>
+            </td>
+          </tr>`;
+      });
+    }
+
+    function deleteProxy(i) {
+      proxyList.splice(i, 1);
+      updateTable();
+      refreshProxySelect();
+    }
+
+    function addProxy() {
+      const p = {
+        name: proxyName.value,
+        ip: proxyIP.value,
+        port: proxyPort.value,
+        user: proxyUser.value,
+        pass: proxyPass.value,
+        type: proxyType.value
+      };
+
+      proxyList.push(p);
+      updateTable();
+      refreshProxySelect();
+    }
+
+    proxySelect.addEventListener("change", function () {
+      if (this.value === "") return;
+      chain.push(proxyList[this.value]);
+      renderChain();
+    });
+
+    function renderChain() {
+      chainBox.innerHTML = "";
+      chain.forEach((p, i) => {
+        chainBox.innerHTML += `
+          <div class="d-flex justify-content-between p-2 mb-2" style="background:rgba(255,255,255,0.05);border-radius:8px;">
+            <span>${p.name} — ${p.ip}</span>
+            <button class="btn btn-sm btn-danger" onclick="chain.splice(${i},1);renderChain()">X</button>
+          </div>
+        `;
+      });
+    }
+
+    function saveChain() {
+      alert(chain.length === 0 ? "Chain is empty!" : "Chain saved successfully!");
+    }
+  </script>
+
+</body>
+</html>
